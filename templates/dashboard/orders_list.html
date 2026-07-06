@@ -1,0 +1,240 @@
+{% extends 'dashboard/base_dashboard.html' %}
+
+{% block content %}
+<div class="space-y-6" x-data="orderManager()">
+
+    <!-- Header & Bulk Actions -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
+        <div>
+            <h2 class="text-xl font-bold text-gray-900">Order Management</h2>
+            <p class="text-sm text-gray-500 mt-1">View, update, and manage customer orders.</p>
+        </div>
+        
+        <!-- Action Bar (visible when items selected) -->
+        <div x-show="selectedOrders.length > 0" x-transition.opacity class="flex items-center bg-white rounded-lg shadow-sm ring-1 ring-gray-900/5 px-4 py-2 space-x-4">
+            <span class="text-sm font-medium text-gray-700">
+                <span x-text="selectedOrders.length"></span> selected
+            </span>
+            <div class="h-4 w-px bg-gray-200"></div>
+            <select x-model="bulkAction" class="block w-40 pl-3 pr-10 py-1.5 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+                <option value="">Update Status...</option>
+                <option value="confirm">Mark Confirmed</option>
+                <option value="pack">Mark Packed</option>
+                <option value="ship">Mark Shipped</option>
+                <option value="deliver">Mark Delivered</option>
+                <option value="cancel">Cancel Orders</option>
+            </select>
+            <button @click="applyBulkAction" :disabled="!bulkAction || isLoading" class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                <span x-show="!isLoading">Apply</span>
+                <span x-show="isLoading">Loading...</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="flex items-center space-x-2 pb-2 overflow-x-auto">
+        <a href="?status=" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors {% if not current_status %}bg-indigo-600 text-white shadow-sm{% else %}bg-white text-gray-600 hover:bg-gray-50 ring-1 ring-inset ring-gray-300{% endif %}">
+            All Orders
+        </a>
+        <a href="?status=Pending" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors {% if current_status == 'Pending' %}bg-yellow-500 text-white shadow-sm{% else %}bg-white text-gray-600 hover:bg-gray-50 ring-1 ring-inset ring-gray-300{% endif %}">
+            Pending
+        </a>
+        <a href="?status=Confirmed" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors {% if current_status == 'Confirmed' %}bg-blue-500 text-white shadow-sm{% else %}bg-white text-gray-600 hover:bg-gray-50 ring-1 ring-inset ring-gray-300{% endif %}">
+            Confirmed
+        </a>
+        <a href="?status=Packed" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors {% if current_status == 'Packed' %}bg-purple-500 text-white shadow-sm{% else %}bg-white text-gray-600 hover:bg-gray-50 ring-1 ring-inset ring-gray-300{% endif %}">
+            Packed
+        </a>
+        <a href="?status=Shipped" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors {% if current_status == 'Shipped' %}bg-orange-500 text-white shadow-sm{% else %}bg-white text-gray-600 hover:bg-gray-50 ring-1 ring-inset ring-gray-300{% endif %}">
+            Shipped
+        </a>
+        <a href="?status=Delivered" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors {% if current_status == 'Delivered' %}bg-green-500 text-white shadow-sm{% else %}bg-white text-gray-600 hover:bg-gray-50 ring-1 ring-inset ring-gray-300{% endif %}">
+            Delivered
+        </a>
+        <a href="?status=Cancelled" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors {% if current_status == 'Cancelled' %}bg-red-500 text-white shadow-sm{% else %}bg-white text-gray-600 hover:bg-gray-50 ring-1 ring-inset ring-gray-300{% endif %}">
+            Cancelled
+        </a>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-900/5">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-12">
+                            <input type="checkbox" @change="toggleAll($event)" :checked="isAllSelected" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Items</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200" id="orders-tbody">
+                    {% for order in orders %}
+                    <tr class="hover:bg-gray-50 transition-colors" data-order-id="{{ order.id }}">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <input type="checkbox" value="{{ order.id }}" x-model="selectedOrders" class="order-checkbox h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-indigo-600">
+                            #{{ order.order_number }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-gray-900">{{ order.user.get_full_name|default:order.user.username }}</div>
+                            <div class="text-xs text-gray-500">{{ order.user.email }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {{ order.items.count }} items
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
+                            ₹{{ order.total_amount }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="status-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                {% if order.status == 'Pending' %}bg-yellow-100 text-yellow-800
+                                {% elif order.status == 'Confirmed' %}bg-blue-100 text-blue-800
+                                {% elif order.status == 'Packed' %}bg-purple-100 text-purple-800
+                                {% elif order.status == 'Shipped' %}bg-orange-100 text-orange-800
+                                {% elif order.status == 'Delivered' %}bg-green-100 text-green-800
+                                {% elif order.status == 'Cancelled' %}bg-red-100 text-red-800
+                                {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                {{ order.status }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {{ order.created_at|date:"M d, Y H:i" }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <a href="{% url 'dashboard_order_detail' order.id %}" class="text-indigo-600 hover:text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded-md hover:bg-indigo-100 transition-colors">Manage</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="px-6 py-8 text-center text-gray-500">No orders found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if orders.has_other_pages %}
+        <div class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6 rounded-b-xl">
+            <!-- Normal django pagination logic... omitted for brevity, keeping standard links -->
+            <div class="flex-1 flex justify-between sm:hidden">
+                {% if orders.has_previous %}
+                <a href="?page={{ orders.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}" class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Previous</a>
+                {% endif %}
+                {% if orders.has_next %}
+                <a href="?page={{ orders.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}" class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Next</a>
+                {% endif %}
+            </div>
+            <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                <div>
+                    <p class="text-sm text-gray-700">
+                        Showing page <span class="font-medium">{{ orders.number }}</span> of <span class="font-medium">{{ orders.paginator.num_pages }}</span>
+                    </p>
+                </div>
+                <div>
+                    <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                        {% if orders.has_previous %}
+                        <a href="?page={{ orders.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                            <span class="sr-only">Previous</span>
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                        </a>
+                        {% endif %}
+                        
+                        {% if orders.has_next %}
+                        <a href="?page={{ orders.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                            <span class="sr-only">Next</span>
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        </a>
+                        {% endif %}
+                    </nav>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+function orderManager() {
+    return {
+        selectedOrders: [],
+        bulkAction: '',
+        isLoading: false,
+        allOrderIds: [{% for o in orders %}'{{ o.id }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+        
+        get isAllSelected() {
+            return this.selectedOrders.length === this.allOrderIds.length && this.allOrderIds.length > 0;
+        },
+        
+        toggleAll(e) {
+            if (e.target.checked) {
+                this.selectedOrders = [...this.allOrderIds];
+            } else {
+                this.selectedOrders = [];
+            }
+        },
+        
+        async applyBulkAction() {
+            if (!this.bulkAction || this.selectedOrders.length === 0) return;
+            
+            this.isLoading = true;
+            try {
+                const response = await fetch('{% url "dashboard_order_bulk" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({
+                        action: this.bulkAction,
+                        order_ids: this.selectedOrders
+                    })
+                });
+                
+                if (response.ok) {
+                    // Update DOM directly instead of reloading to demonstrate AJAX functionality
+                    const statusMap = {
+                        'confirm': { text: 'Confirmed', class: 'bg-blue-100 text-blue-800' },
+                        'pack': { text: 'Packed', class: 'bg-purple-100 text-purple-800' },
+                        'ship': { text: 'Shipped', class: 'bg-orange-100 text-orange-800' },
+                        'deliver': { text: 'Delivered', class: 'bg-green-100 text-green-800' },
+                        'cancel': { text: 'Cancelled', class: 'bg-red-100 text-red-800' }
+                    };
+                    
+                    const newStatus = statusMap[this.bulkAction];
+                    
+                    this.selectedOrders.forEach(id => {
+                        const tr = document.querySelector(`tr[data-order-id="${id}"]`);
+                        if (tr) {
+                            const badge = tr.querySelector('.status-badge');
+                            if (badge) {
+                                badge.textContent = newStatus.text;
+                                badge.className = `status-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${newStatus.class}`;
+                            }
+                        }
+                    });
+                    
+                    // Reset selection
+                    this.selectedOrders = [];
+                    this.bulkAction = '';
+                }
+            } catch (error) {
+                console.error('Error updating orders:', error);
+            } finally {
+                this.isLoading = false;
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

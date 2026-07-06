@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block title %}Your Cart - AR Dropify
+<script>
+    document.addEventListener("DOMContentLoaded", function() { 
+        var scrollpos = sessionStorage.getItem('scrollpos');
+        if (scrollpos) {
+            window.scrollTo(0, parseInt(scrollpos));
+            sessionStorage.removeItem('scrollpos');
+        }
+    });
+    
+    const forms = document.querySelectorAll('form');
+    forms.forEach(form => {
+        form.addEventListener('submit', function() {
+            sessionStorage.setItem('scrollpos', window.scrollY);
+        });
+    });
+</script>
+
+{% endblock %}
+
+{% block content %}
+<div class="bg-gray-50 min-h-screen py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h1 class="text-3xl font-extrabold text-navy-900 mb-8">Shopping Cart</h1>
+
+        {% if items %}
+        <div class="lg:grid lg:grid-cols-12 lg:gap-x-12 lg:items-start">
+            <!-- Left Column: Cart Items -->
+            <div class="lg:col-span-8">
+                <div class="bg-white shadow-sm rounded-xl overflow-hidden border border-gray-100">
+                    <ul role="list" class="divide-y divide-gray-200">
+                        {% for item in items %}
+                        <li class="p-6 flex flex-col sm:flex-row">
+                            <!-- Product Image -->
+                            <div class="flex-shrink-0 w-full sm:w-32 h-32 rounded-lg bg-gray-100 overflow-hidden mb-4 sm:mb-0">
+                                {% if item.product.image %}
+                                    <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="w-full h-full object-cover object-center">
+                                {% else %}
+                                    <div class="w-full h-full flex items-center justify-center text-gray-400">
+                                        <svg class="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+</svg>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Product Details -->
+                            <div class="sm:ml-6 flex-1 flex flex-col justify-between">
+                                <div class="flex justify-between">
+                                    <div class="pr-6">
+                                        <h3 class="text-lg font-bold text-gray-900">
+                                            <a href="{% url 'product_detail' item.product.slug %}" class="hover:text-blue-600 transition-colors">
+                                                {{ item.product.name }}
+                                            </a>
+                                        </h3>
+                                        <p class="mt-1 text-sm text-gray-500">{{ item.product.brand.name }}</p>
+                                    </div>
+                                    <p class="text-lg font-bold text-gray-900">₹{{ item.product.selling_price }}</p>
+                                </div>
+
+                                <div class="mt-4 flex items-center justify-between">
+                                    <!-- Quantity Controls -->
+                                    <form action="{% url 'update_cart' item.id %}" method="post" class="flex items-center border border-gray-300 rounded-md">
+                                        {% csrf_token %}
+                                        <button type="submit" name="action" value="decrement" class="px-3 py-1 text-gray-600 hover:bg-gray-100 rounded-l-md transition-colors">
+                                            <i class="fas fa-minus text-xs"></i>
+                                        </button>
+                                        <input type="text" readonly value="{{ item.quantity }}" class="w-10 text-center border-0 py-1 text-sm font-semibold text-gray-900 focus:ring-0">
+                                        <button type="submit" name="action" value="increment" class="px-3 py-1 text-gray-600 hover:bg-gray-100 rounded-r-md transition-colors" {% if item.quantity >= item.product.stock %}disabled{% endif %}>
+                                            <i class="fas fa-plus text-xs"></i>
+                                        </button>
+                                    </form>
+
+                                    <!-- Remove Button -->
+                                    <form action="{% url 'remove_from_cart' item.id %}" method="post">
+                                        {% csrf_token %}
+                                        <button type="submit" class="text-sm font-medium text-red-500 hover:text-red-700 flex items-center gap-1 transition-colors">
+                                            <i class="fas fa-trash-alt"></i> Remove
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Right Column: Order Summary -->
+            <div class="mt-8 lg:mt-0 lg:col-span-4">
+                <div class="bg-white shadow-sm rounded-xl border border-gray-100 p-6 sticky top-8">
+                    <h2 class="text-lg font-bold text-gray-900 mb-6">Order Summary</h2>
+                    <dl class="space-y-4 text-sm text-gray-600">
+                        <div class="flex justify-between">
+                            <dt>Subtotal</dt>
+                            <dd class="font-medium text-gray-900">₹{{ subtotal }}</dd>
+                        </div>
+                        {% if total_discount > 0 %}
+                        <div class="flex justify-between text-green-600">
+                            <dt>You Saved</dt>
+                            <dd class="font-medium">-₹{{ total_discount }}</dd>
+                        </div>
+                        {% endif %}
+                        <div class="flex justify-between">
+                            <dt>Estimated Shipping</dt>
+                            <dd class="font-medium text-gray-900">
+                                {% if shipping == 0 %}
+                                    <span class="text-green-600">Free</span>
+                                {% else %}
+                                    ₹{{ shipping }}
+                                {% endif %}
+                            </dd>
+                        </div>
+                        <div class="pt-4 flex justify-between border-t border-gray-200">
+                            <dt class="text-base font-bold text-gray-900">Final Total</dt>
+                            <dd class="text-base font-bold text-gray-900">₹{{ final_total }}</dd>
+                        </div>
+                    </dl>
+
+                    <div class="mt-6">
+                        <a href="{% url 'checkout' %}" class="w-full flex justify-center items-center px-6 py-3 border border-transparent rounded-lg shadow-sm text-base font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors">
+                            Proceed to Checkout
+                        </a>
+                    </div>
+                    
+                    <div class="mt-6 text-center text-sm text-gray-500">
+                        <p>
+                            or <a href="{% url 'home' %}" class="text-blue-600 font-medium hover:text-blue-500 transition-colors">Continue Shopping<span aria-hidden="true"> &rarr;</span></a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        {% else %}
+        <!-- Empty Cart State -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-12 text-center max-w-2xl mx-auto">
+            <div class="w-48 h-48 mx-auto mb-6 bg-gray-50 rounded-full flex items-center justify-center">
+                <i class="fas fa-shopping-cart text-6xl text-gray-300"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-gray-900 mb-2">Your cart is empty</h2>
+            <p class="text-gray-500 mb-8">Looks like you haven't added anything to your cart yet.</p>
+            <a href="{% url 'home' %}" class="inline-flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition-colors">
+                Start Shopping
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() { 
+        var scrollpos = sessionStorage.getItem('scrollpos');
+        if (scrollpos) {
+            window.scrollTo(0, parseInt(scrollpos));
+            sessionStorage.removeItem('scrollpos');
+        }
+    });
+    
+    const forms = document.querySelectorAll('form');
+    forms.forEach(form => {
+        form.addEventListener('submit', function() {
+            sessionStorage.setItem('scrollpos', window.scrollY);
+        });
+    });
+</script>
+
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% block content %}
+<div class="flex flex-col items-center justify-center h-full">
+    <div class="text-red-500 text-6xl mb-4">
+        <svg class="w-24 h-24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+    </div>
+    <h1 class="text-4xl font-bold text-gray-900 mb-2">403 Forbidden</h1>
+    <p class="text-lg text-gray-600 mb-6">You do not have permission to access the Enterprise Control Center.</p>
+    <a href="{% url 'home' %}" class="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">Return to Store</a>
+</div>
+{% endblock %}

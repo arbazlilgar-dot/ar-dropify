@@ -1,0 +1,9 @@
+<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
+    <div style="background-color: #4f46e5; padding: 24px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0;">Order Shipped!</h1>
+    </div>
+    <div style="padding: 24px; background-color: #ffffff;">
+        <p style="color: #374151; font-size: 16px;">Hi {{ order.user.get_full_name|default:order.user.username }},</p>
+        <p style="color: #374151; font-size: 16px;">Great news! Your order <strong>#{{ order.order_number }}</strong> has been shipped and is on its way to you.</p>
+    </div>
+</div>

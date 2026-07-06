@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Payment Failed - AR Dropify{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 py-16 text-center">
+    <div class="w-24 h-24 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-8">
+        <svg class="w-12 h-12 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+    </div>
+    
+    <h1 class="text-3xl font-extrabold text-gray-900 mb-4">Payment Failed</h1>
+    <p class="text-lg text-gray-600 mb-8 max-w-lg mx-auto">
+        We could not verify your payment. Your order was not completed and your cart items are still saved.
+        If your money was deducted, it will be refunded automatically by your bank within 5-7 business days.
+    </p>
+    
+    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+        <a href="{% url 'checkout' %}" class="inline-flex items-center justify-center px-8 py-3 border border-transparent rounded-xl shadow-sm text-base font-bold text-white bg-gray-900 hover:bg-gray-800 transition-colors">
+            Try Again / Use COD
+        </a>
+        <a href="{% url 'my_orders' %}" class="inline-flex items-center justify-center px-8 py-3 border border-gray-300 rounded-xl shadow-sm text-base font-bold text-gray-700 bg-white hover:bg-gray-50 transition-colors">
+            View My Orders
+        </a>
+    </div>
+</div>
+{% endblock %}

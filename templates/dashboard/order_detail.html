@@ -1,0 +1,131 @@
+{% extends 'dashboard/base_dashboard.html' %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header -->
+    <div class="flex justify-between items-center">
+        <div>
+            <h2 class="text-xl font-bold text-gray-900">Order #{{ order.order_number }}</h2>
+            <p class="text-sm text-gray-500 mt-1">Placed on {{ order.created_at|date:"M d, Y h:i A" }}</p>
+        </div>
+        <div class="flex space-x-3">
+            <span class="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium 
+                {% if order.status == 'Pending' %}bg-yellow-100 text-yellow-800
+                {% elif order.status == 'Confirmed' %}bg-blue-100 text-blue-800
+                {% elif order.status == 'Packed' %}bg-purple-100 text-purple-800
+                {% elif order.status == 'Shipped' %}bg-orange-100 text-orange-800
+                {% elif order.status == 'Delivered' %}bg-green-100 text-green-800
+                {% elif order.status == 'Cancelled' %}bg-red-100 text-red-800
+                {% else %}bg-gray-100 text-gray-800{% endif %}">
+                {{ order.status }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Order Info Grids -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Main Order Items -->
+        <div class="lg:col-span-2 space-y-6">
+            <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-900/5">
+                <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+                    <h3 class="text-base font-semibold text-gray-900">Items Ordered</h3>
+                </div>
+                <div class="px-6 py-4">
+                    <ul class="divide-y divide-gray-100">
+                        {% for item in order.items.all %}
+                        <li class="py-4 flex">
+                            <div class="flex-shrink-0 h-16 w-16 bg-gray-100 rounded-md overflow-hidden border border-gray-200">
+                                {% if item.product.image %}
+                                    <img src="{{ item.product.image.url }}" alt="" class="h-full w-full object-cover">
+                                {% endif %}
+                            </div>
+                            <div class="ml-4 flex-1 flex flex-col justify-center">
+                                <div>
+                                    <h4 class="text-sm font-medium text-gray-900">{{ item.product.name }}</h4>
+                                    <p class="mt-1 text-sm text-gray-500">₹{{ item.price_at_purchase }} x {{ item.quantity }}</p>
+                                </div>
+                            </div>
+                            <div class="ml-4 flex items-center">
+                                <p class="text-sm font-bold text-gray-900">₹{{ item.get_cost }}</p>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="px-6 py-4 border-t border-gray-100 bg-gray-50">
+                    <div class="flex justify-between items-center">
+                        <span class="text-base font-medium text-gray-900">Total</span>
+                        <span class="text-xl font-bold text-indigo-600">₹{{ order.total_amount }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sidebar Info -->
+        <div class="space-y-6">
+            
+            <!-- Customer -->
+            <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-900/5">
+                <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+                    <h3 class="text-base font-semibold text-gray-900">Customer</h3>
+                </div>
+                <div class="px-6 py-4 space-y-4">
+                    <div>
+                        <p class="text-sm font-medium text-gray-900">{{ order.user.get_full_name|default:order.user.username }}</p>
+                        <p class="text-sm text-gray-500">{{ order.user.email }}</p>
+                    </div>
+                    <div>
+                        <a href="{% url 'dashboard_user_detail' order.user.id %}" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">View Customer Profile &rarr;</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shipping Address -->
+            <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-900/5">
+                <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+                    <h3 class="text-base font-semibold text-gray-900">Shipping Address</h3>
+                </div>
+                <div class="px-6 py-4">
+                    {% if order.shipping_address %}
+                        <p class="text-sm text-gray-900">{{ order.shipping_address.name }}</p>
+                        <p class="text-sm text-gray-500">{{ order.shipping_address.street_address }}</p>
+                        <p class="text-sm text-gray-500">{{ order.shipping_address.city }}, {{ order.shipping_address.state }} {{ order.shipping_address.postal_code }}</p>
+                        <p class="text-sm text-gray-500">{{ order.shipping_address.country }}</p>
+                        <p class="text-sm text-gray-500 mt-2">Phone: {{ order.shipping_address.phone_number }}</p>
+                    {% else %}
+                        <p class="text-sm text-gray-500">No address provided.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Update Status Form -->
+            <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-900/5">
+                <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+                    <h3 class="text-base font-semibold text-gray-900">Update Status</h3>
+                </div>
+                <div class="px-6 py-4">
+                    <form method="POST" action="{% url 'dashboard_order_bulk' %}" class="flex flex-col space-y-3">
+                        {% csrf_token %}
+                        <input type="hidden" name="order_ids" value="{{ order.id }}">
+                        <select name="action" class="block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+                            <option value="confirm">Mark Confirmed</option>
+                            <option value="pack">Mark Packed</option>
+                            <option value="ship">Mark Shipped</option>
+                            <option value="deliver">Mark Delivered</option>
+                            <option value="cancel">Cancel Order</option>
+                        </select>
+                        <button type="submit" class="w-full inline-flex justify-center items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
+                            Update
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

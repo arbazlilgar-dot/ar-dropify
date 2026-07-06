@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full bg-white p-8 rounded-xl shadow-sm border border-gray-100 text-center">
+        <div class="w-16 h-16 mx-auto bg-blue-100 rounded-full flex items-center justify-center mb-6">
+            <i class="fas fa-envelope text-2xl text-blue-600"></i>
+        </div>
+        <h2 class="text-2xl font-bold text-navy-900 mb-2">Verify Your Email</h2>
+        <p class="text-gray-600 mb-8">We've sent a 6-digit verification code to<br><span class="font-medium text-gray-900">{{ email }}</span></p>
+        
+        <form action="{% url 'verify_email' %}" method="POST" class="space-y-6">
+            {% csrf_token %}
+            <div>
+                <input type="text" name="otp" maxlength="6" required placeholder="Enter 6-digit OTP" class="w-full text-center text-2xl tracking-[0.5em] px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors">
+            </div>
+            <button type="submit" class="w-full py-3 px-4 rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors">
+                Verify Account
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

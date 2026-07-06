@@ -1,0 +1,29 @@
+<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
+    <div style="background-color: #111827; padding: 24px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0;">Order Confirmed!</h1>
+    </div>
+    <div style="padding: 24px; background-color: #ffffff;">
+        <p style="color: #374151; font-size: 16px;">Hi {{ order.user.get_full_name|default:order.user.username }},</p>
+        <p style="color: #374151; font-size: 16px;">Thank you for your order! We've received your order <strong>#{{ order.order_number }}</strong> and are getting it ready.</p>
+        
+        <h3 style="color: #111827; margin-top: 24px; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">Order Summary</h3>
+        <table style="width: 100%; border-collapse: collapse; margin-top: 16px;">
+            {% for item in order.items.all %}
+            <tr>
+                <td style="padding: 12px 0; border-bottom: 1px solid #f3f4f6; color: #374151;">{{ item.product.name }} x {{ item.quantity }}</td>
+                <td style="padding: 12px 0; border-bottom: 1px solid #f3f4f6; color: #111827; font-weight: bold; text-align: right;">₹{{ item.get_subtotal }}</td>
+            </tr>
+            {% endfor %}
+            {% if order.discount_amount > 0 %}
+            <tr>
+                <td style="padding: 12px 0; color: #059669;">Coupon Discount</td>
+                <td style="padding: 12px 0; color: #059669; font-weight: bold; text-align: right;">-₹{{ order.discount_amount }}</td>
+            </tr>
+            {% endif %}
+            <tr>
+                <td style="padding: 16px 0 0 0; color: #111827; font-weight: bold; font-size: 18px;">Total</td>
+                <td style="padding: 16px 0 0 0; color: #111827; font-weight: bold; font-size: 18px; text-align: right;">₹{{ order.total_amount }}</td>
+            </tr>
+        </table>
+    </div>
+</div>

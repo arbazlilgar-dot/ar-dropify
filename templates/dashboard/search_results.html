@@ -1,0 +1,45 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% block content %}
+<div class="mb-6">
+    <h2 class="text-2xl font-bold text-gray-900">Search Results for "{{ query }}"</h2>
+</div>
+
+<div class="space-y-8">
+    {% if results.users %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Users</h3>
+        <ul class="space-y-2">
+            {% for u in results.users %}
+            <li><a href="{% url 'dashboard_user_detail' u.id %}" class="text-blue-600 hover:underline">{{ u.get_full_name|default:u.username }} ({{ u.email }})</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if results.orders %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Orders</h3>
+        <ul class="space-y-2">
+            {% for o in results.orders %}
+            <li><a href="{% url 'dashboard_orders' %}?status=" class="text-blue-600 hover:underline">{{ o.order_number }} - {{ o.user.get_full_name|default:o.user.username }} (₹{{ o.total_amount }})</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if results.products %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Products</h3>
+        <ul class="space-y-2">
+            {% for p in results.products %}
+            <li><a href="{% url 'dashboard_products' %}" class="text-blue-600 hover:underline">{{ p.name }} ({{ p.sku }})</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+    
+    {% if not results.users and not results.orders and not results.products and not results.coupons %}
+    <p class="text-gray-500">No results found for "{{ query }}".</p>
+    {% endif %}
+</div>
+{% endblock %}

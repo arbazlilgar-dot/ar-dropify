@@ -1,0 +1,206 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load static %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Charts Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Revenue & Profit Trend -->
+        <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-900/5 p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-base font-semibold text-gray-900">Revenue & Profit (7 Days)</h3>
+            </div>
+            <div class="h-80 w-full relative">
+                <canvas id="revenueProfitChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Order Status Distribution -->
+        <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-900/5 p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-base font-semibold text-gray-900">Order Status Distribution</h3>
+            </div>
+            <div class="h-80 w-full relative flex justify-center">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaderboards -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Top Products by Revenue -->
+        <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-900/5 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+                <h3 class="text-sm font-semibold text-gray-900">Top Products by Revenue</h3>
+            </div>
+            <ul class="divide-y divide-gray-100">
+                {% for product in top_products_revenue %}
+                <li class="px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
+                    <div class="flex items-center space-x-3 truncate">
+                        <div class="flex-shrink-0 h-10 w-10 bg-gray-100 rounded-md overflow-hidden">
+                            {% if product.image %}
+                                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="h-full w-full object-cover">
+                            {% endif %}
+                        </div>
+                        <div class="truncate">
+                            <p class="text-sm font-medium text-gray-900 truncate">{{ product.name }}</p>
+                            <p class="text-xs text-gray-500">{{ product.sku }}</p>
+                        </div>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <p class="text-sm font-bold text-indigo-600">₹{{ product.revenue|default:"0.00"|floatformat:2 }}</p>
+                    </div>
+                </li>
+                {% empty %}
+                <li class="px-6 py-4 text-sm text-gray-500 text-center">No data available</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Top Products by Profit -->
+        <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-900/5 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 bg-emerald-50">
+                <h3 class="text-sm font-semibold text-emerald-900">Top Products by Net Profit</h3>
+            </div>
+            <ul class="divide-y divide-gray-100">
+                {% for product in top_products_profit %}
+                <li class="px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
+                    <div class="flex items-center space-x-3 truncate">
+                        <div class="flex-shrink-0 h-10 w-10 bg-gray-100 rounded-md overflow-hidden">
+                            {% if product.image %}
+                                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="h-full w-full object-cover">
+                            {% endif %}
+                        </div>
+                        <div class="truncate">
+                            <p class="text-sm font-medium text-gray-900 truncate">{{ product.name }}</p>
+                            <p class="text-xs text-gray-500">{{ product.sku }}</p>
+                        </div>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <p class="text-sm font-bold text-emerald-600">₹{{ product.profit|default:"0.00"|floatformat:2 }}</p>
+                    </div>
+                </li>
+                {% empty %}
+                <li class="px-6 py-4 text-sm text-gray-500 text-center">No data available</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Top Categories -->
+        <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-900/5 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 bg-purple-50">
+                <h3 class="text-sm font-semibold text-purple-900">Top Categories by Revenue</h3>
+            </div>
+            <ul class="divide-y divide-gray-100">
+                {% for cat in top_categories %}
+                <li class="px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
+                    <div class="flex items-center space-x-3 truncate">
+                        <div class="h-8 w-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-bold">
+                            {{ forloop.counter }}
+                        </div>
+                        <div class="truncate">
+                            <p class="text-sm font-medium text-gray-900 truncate">{{ cat.name }}</p>
+                        </div>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <p class="text-sm font-bold text-gray-900">₹{{ cat.revenue|default:"0.00"|floatformat:2 }}</p>
+                    </div>
+                </li>
+                {% empty %}
+                <li class="px-6 py-4 text-sm text-gray-500 text-center">No data available</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // Inject data from Django
+    const labels = {{ chart_labels|safe }};
+    const revenueData = {{ chart_revenue|safe }};
+    const profitData = {{ chart_profit|safe }};
+    
+    const statusLabels = {{ status_labels|safe }};
+    const statusData = {{ status_data|safe }};
+
+    // Revenue/Profit Chart
+    const ctxRP = document.getElementById('revenueProfitChart').getContext('2d');
+    new Chart(ctxRP, {
+        type: 'line',
+        data: {
+            labels: labels.length ? labels : ['No Data'],
+            datasets: [
+                {
+                    label: 'Revenue',
+                    data: revenueData.length ? revenueData : [0],
+                    borderColor: '#4f46e5',
+                    backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true
+                },
+                {
+                    label: 'Net Profit',
+                    data: profitData.length ? profitData : [0],
+                    borderColor: '#10b981',
+                    backgroundColor: 'transparent',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    tension: 0.3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top' },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                }
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { color: '#f3f4f6' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // Order Status Doughnut Chart
+    const ctxStatus = document.getElementById('statusChart').getContext('2d');
+    new Chart(ctxStatus, {
+        type: 'doughnut',
+        data: {
+            labels: statusLabels.length ? statusLabels : ['No Data'],
+            datasets: [{
+                data: statusData.length ? statusData : [1],
+                backgroundColor: [
+                    '#eab308', // Pending - Yellow
+                    '#3b82f6', // Confirmed - Blue
+                    '#8b5cf6', // Packed - Purple
+                    '#f97316', // Shipped - Orange
+                    '#06b6d4', // Out For Delivery - Cyan
+                    '#22c55e', // Delivered - Green
+                    '#ef4444'  // Cancelled - Red
+                ],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+                legend: { position: 'right' }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

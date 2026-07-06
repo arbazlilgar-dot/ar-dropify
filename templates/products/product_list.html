@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    
+    <!-- Breadcrumb & Page Title -->
+    <div class="mb-8">
+        <nav class="flex text-sm text-gray-500 mb-2">
+            <a href="/" class="hover:text-blue-600">Home</a>
+            <span class="mx-2">/</span>
+            {% if category %}
+                <a href="{% url 'product_list' %}" class="hover:text-blue-600">Products</a>
+                <span class="mx-2">/</span>
+                <span class="text-gray-900 font-medium">{{ category.name }}</span>
+            {% else %}
+                <span class="text-gray-900 font-medium">All Products</span>
+            {% endif %}
+        </nav>
+        <h1 class="text-3xl font-bold text-gray-900">
+            {% if category %}
+                {{ category.name }}
+            {% else %}
+                All Products
+            {% endif %}
+        </h1>
+        <p class="text-gray-500 mt-1">Showing {{ products.start_index }} - {{ products.end_index }} of {{ products.paginator.count }} products</p>
+    </div>
+
+    <div class="flex flex-col lg:flex-row gap-8">
+        
+        <!-- Sidebar Filters -->
+        <aside class="w-full lg:w-64 flex-shrink-0">
+            
+            <!-- Category Filter -->
+            <div class="bg-white rounded-xl shadow-sm p-5 mb-6 border border-gray-100">
+                <h3 class="font-bold text-gray-900 mb-4 pb-2 border-b border-gray-100">Categories</h3>
+                <ul class="space-y-2">
+                    <li>
+                        <a href="{% url 'product_list' %}" class="flex items-center text-sm {% if not category %}text-blue-600 font-semibold{% else %}text-gray-600 hover:text-blue-600{% endif %}">
+                            All Categories
+                        </a>
+                    </li>
+                    {% for cat in categories %}
+                    <li>
+                        <a href="{% url 'category_list' cat.slug %}" class="flex items-center text-sm {% if category.id == cat.id %}text-blue-600 font-semibold{% else %}text-gray-600 hover:text-blue-600{% endif %}">
+                            {{ cat.name }}
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <!-- Brand Filter -->
+            <div class="bg-white rounded-xl shadow-sm p-5 mb-6 border border-gray-100">
+                <h3 class="font-bold text-gray-900 mb-4 pb-2 border-b border-gray-100">Brands</h3>
+                <ul class="space-y-2">
+                    <li>
+                        <a href="?brand=" class="flex items-center text-sm text-gray-600 hover:text-blue-600">
+                            All Brands
+                        </a>
+                    </li>
+                    {% for brand in brands %}
+                    <li>
+                        <a href="?brand={{ brand.id }}" class="flex items-center text-sm text-gray-600 hover:text-blue-600">
+                            {{ brand.name }}
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="flex-1">
+            
+            <!-- Sorting & Controls -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between mb-6">
+                <div class="text-sm text-gray-500">
+                    Sort by:
+                </div>
+                <div class="flex gap-2">
+                    <a href="?sort=newest" class="px-4 py-2 text-sm font-medium rounded-lg bg-gray-50 hover:bg-gray-100 text-gray-700">Newest</a>
+                    <a href="?sort=price_low" class="px-4 py-2 text-sm font-medium rounded-lg bg-gray-50 hover:bg-gray-100 text-gray-700">Price: Low to High</a>
+                    <a href="?sort=price_high" class="px-4 py-2 text-sm font-medium rounded-lg bg-gray-50 hover:bg-gray-100 text-gray-700">Price: High to Low</a>
+                </div>
+            </div>
+
+            <!-- Product Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {% for product in products %}
+                    {% include 'components/product_card.html' with product=product user_wishlist_ids=user_wishlist_ids %}
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if products.has_other_pages %}
+            <div class="flex justify-center mt-12">
+                <nav class="flex items-center gap-2">
+                    {% if products.has_previous %}
+                    <a href="?page={{ products.previous_page_number }}" class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-blue-600 transition-colors">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                    </a>
+                    {% endif %}
+                    
+                    {% for i in products.paginator.page_range %}
+                        {% if products.number == i %}
+                        <span class="w-10 h-10 flex items-center justify-center rounded-xl bg-blue-600 text-white font-bold shadow-md shadow-blue-500/30">{{ i }}</span>
+                        {% else %}
+                        <a href="?page={{ i }}" class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition-colors font-medium">{{ i }}</a>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if products.has_next %}
+                    <a href="?page={{ products.next_page_number }}" class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-blue-600 transition-colors">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,254 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="mb-8">
+        <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">Checkout</h1>
+        <p class="mt-2 text-sm text-gray-500">Please review your items and select a delivery address.</p>
+    </div>
+
+    <div class="flex flex-col lg:flex-row gap-8">
+        <!-- Left Side: Addresses & Items -->
+        <div class="flex-1 space-y-8">
+            
+            <!-- Delivery Address Selection -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-6 border-b border-gray-100 bg-gray-50/50">
+                    <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        Delivery Address
+                    </h2>
+                </div>
+                
+                <div class="p-6">
+                    <form id="place-order-form" action="{% url 'place_order' %}" method="POST">
+                        {% csrf_token %}
+                        
+                        {% if addresses %}
+                            <div class="grid gap-4 sm:grid-cols-2 mb-6">
+                                {% for address in addresses %}
+                                <label class="relative flex cursor-pointer rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500 transition-all">
+                                    <input type="radio" name="address_id" value="{{ address.id }}" class="sr-only peer" required {% if loop.first or address.is_default %}checked{% endif %}>
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <p class="text-sm font-semibold text-gray-900">{{ address.full_name }}</p>
+                                            <svg class="w-5 h-5 text-blue-600 opacity-0 peer-checked:opacity-100 transition-opacity" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                            </svg>
+                                        </div>
+                                        <div class="text-xs text-gray-500 space-y-0.5">
+                                            <p>{{ address.address_line_1 }}</p>
+                                            {% if address.address_line_2 %}<p>{{ address.address_line_2 }}</p>{% endif %}
+                                            <p>{{ address.city }}, {{ address.state }} - {{ address.pincode }}</p>
+                                            <p class="pt-1 font-medium">Ph: {{ address.phone_number }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="absolute -inset-px rounded-xl border-2 border-transparent peer-checked:border-blue-600 pointer-events-none transition-colors" aria-hidden="true"></div>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-sm text-amber-600 bg-amber-50 rounded-lg p-4 mb-6">
+                                You don't have any saved addresses. Please add a new address below to proceed.
+                            </div>
+                        {% endif %}
+                    </form>
+
+                    <!-- Add New Address Button -->
+                    <button type="button" onclick="document.getElementById('add-address-form').classList.toggle('hidden')" class="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+                        Add a new address
+                    </button>
+
+                    <!-- Add Address Form -->
+                    <div id="add-address-form" class="hidden mt-6 bg-gray-50 rounded-xl p-5 border border-gray-100">
+                        <h3 class="text-sm font-bold text-gray-900 mb-4">New Address</h3>
+                        <form action="{% url 'checkout' %}" method="POST" class="space-y-4">
+                            {% csrf_token %}
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Full Name</label>
+                                    <input type="text" name="full_name" required class="w-full text-sm border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Phone Number</label>
+                                    <input type="text" name="phone_number" required class="w-full text-sm border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Address Line 1</label>
+                                    <input type="text" name="address_line_1" required class="w-full text-sm border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Address Line 2 (Optional)</label>
+                                    <input type="text" name="address_line_2" class="w-full text-sm border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">City</label>
+                                    <input type="text" name="city" required class="w-full text-sm border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">State</label>
+                                    <input type="text" name="state" required class="w-full text-sm border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Pincode</label>
+                                    <input type="text" name="pincode" required class="w-full text-sm border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2">
+                                </div>
+                            </div>
+                            <div class="mt-4 flex justify-end">
+                                <button type="submit" class="bg-gray-900 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-800 transition-colors shadow-sm">Save Address</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Review Items -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-6 border-b border-gray-100 bg-gray-50/50">
+                    <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                        </svg>
+                        Review Items
+                    </h2>
+                </div>
+                <div class="p-6">
+                    <ul class="divide-y divide-gray-100">
+                        {% for item in items %}
+                        <li class="py-4 flex gap-4 first:pt-0 last:pb-0">
+                            <div class="w-16 h-16 rounded-lg bg-gray-100 flex-shrink-0 overflow-hidden border border-gray-200">
+                                {% if item.product.image %}
+                                <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="w-full h-full object-cover">
+                                {% else %}
+                                <div class="w-full h-full flex items-center justify-center text-gray-400 text-xs"><svg class="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+</svg></div>
+                                {% endif %}
+                            </div>
+                            <div class="flex-1 flex flex-col justify-center">
+                                <h3 class="text-sm font-semibold text-gray-900 line-clamp-1">{{ item.product.name }}</h3>
+                                <p class="text-xs text-gray-500 mt-0.5">Qty: {{ item.quantity }}</p>
+                            </div>
+                            <div class="text-right flex flex-col justify-center">
+                                <p class="text-sm font-bold text-gray-900">₹{{ item.get_subtotal|floatformat:0 }}</p>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Side: Order Summary -->
+        <div class="w-full lg:w-[380px] flex-shrink-0">
+            <div class="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden sticky top-6">
+                <div class="p-6 border-b border-gray-100 bg-gray-50/50">
+                    <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+                        </svg>
+                        Order Summary
+                    </h2>
+                </div>
+                
+                <div class="p-6 space-y-4">
+                    
+                    <!-- Coupon Section -->
+                    <div class="pb-4 border-b border-gray-100">
+                        {% if coupon %}
+                        <div class="flex items-center justify-between bg-green-50 rounded-lg p-3 border border-green-100">
+                            <div class="flex items-center gap-2 text-green-700">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <div>
+                                    <p class="text-sm font-bold">{{ coupon.code }} Applied</p>
+                                    <p class="text-[11px]">You saved ₹{{ coupon_discount|floatformat:2 }}</p>
+                                </div>
+                            </div>
+                            <form action="{% url 'remove_coupon' %}" method="POST">
+                                {% csrf_token %}
+                                <button type="submit" class="text-xs font-semibold text-red-600 hover:text-red-800">Remove</button>
+                            </form>
+                        </div>
+                        {% else %}
+                        <form action="{% url 'apply_coupon' %}" method="POST" class="flex gap-2">
+                            {% csrf_token %}
+                            <input type="text" name="coupon_code" placeholder="Enter Coupon Code" class="flex-1 text-sm border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2">
+                            <button type="submit" class="bg-gray-900 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-800 transition-colors shadow-sm">Apply</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="flex justify-between text-sm text-gray-600">
+                        <span>Subtotal</span>
+                        <span class="font-medium text-gray-900">₹{{ subtotal|floatformat:2 }}</span>
+                    </div>
+                    {% if total_discount > 0 %}
+                    <div class="flex justify-between text-sm text-green-600">
+                        <span>Product Discount</span>
+                        <span class="font-medium">-₹{{ total_discount|floatformat:2 }}</span>
+                    </div>
+                    {% endif %}
+                    {% if coupon_discount > 0 %}
+                    <div class="flex justify-between text-sm text-green-600">
+                        <span>Coupon Discount</span>
+                        <span class="font-medium">-₹{{ coupon_discount|floatformat:2 }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="flex justify-between text-sm text-gray-600 pb-4 border-b border-gray-100">
+                        <span>Shipping</span>
+                        {% if shipping > 0 %}
+                        <span class="font-medium text-gray-900">₹{{ shipping|floatformat:2 }}</span>
+                        {% else %}
+                        <span class="font-medium text-green-600 uppercase tracking-wide text-xs">Free</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="flex justify-between items-end pt-2">
+                        <div>
+                            <p class="text-base font-bold text-gray-900">Final Total</p>
+                            <p class="text-[11px] text-gray-500 mt-0.5">Includes taxes</p>
+                        </div>
+                        <span class="text-2xl font-extrabold text-blue-600 tracking-tight">₹{{ final_total|floatformat:0 }}</span>
+                    </div>
+
+                    <!-- Payment Method Selection -->
+                    <div class="mt-6">
+                        <h3 class="text-sm font-bold text-gray-900 mb-3">Payment Method</h3>
+                        <div class="space-y-3">
+                            <label class="relative flex cursor-pointer rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500 transition-all">
+                                <input type="radio" name="payment_method" form="place-order-form" value="COD" class="peer w-4 h-4 text-blue-600" checked>
+                                <div class="flex-1 ml-3">
+                                    <span class="block text-sm font-semibold text-gray-900">Cash on Delivery</span>
+                                    <span class="block text-xs text-gray-500 mt-0.5">Pay when you receive the order</span>
+                                </div>
+                            </label>
+                            <!-- Razorpay temporarily deferred
+                              <label class="relative flex cursor-pointer rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500 transition-all">
+                                  <input type="radio" name="payment_method" form="place-order-form" value="Razorpay" class="peer w-4 h-4 text-blue-600">
+                                  <div class="flex-1 ml-3">
+                                      <span class="block text-sm font-semibold text-gray-900">Pay Online (Razorpay)</span>
+                                      <span class="block text-xs text-gray-500 mt-0.5">Credit/Debit Card, UPI, NetBanking</span>
+                                  </div>
+                                  <svg class="absolute top-4 right-4 w-5 h-5 text-gray-400 peer-checked:text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                  </svg>
+                              </label>
+                              -->
+                        </div>
+                    </div>
+
+                    <button type="submit" form="place-order-form" class="w-full mt-6 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 hover:scale-[1.02] hover:-translate-y-0.5 transition-all active:scale-95 flex items-center justify-center gap-2 group">
+                        Place Order
+                        <svg class="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

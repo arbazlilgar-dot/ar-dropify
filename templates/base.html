@@ -1,0 +1,161 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Dropify</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 font-inter">
+
+    <!-- Global Toast Messages -->
+    {% if messages %}
+    <div id="toast-container" class="fixed top-5 right-5 z-[9999] flex flex-col gap-3 pointer-events-none">
+        {% for message in messages %}
+        <div class="toast-message px-4 py-3 rounded-lg shadow-xl text-sm font-medium text-white pointer-events-auto flex items-center justify-between gap-3 transform transition-all duration-300 translate-x-0 {% if message.tags == 'error' %}bg-red-500{% elif message.tags == 'success' %}bg-emerald-500{% else %}bg-blue-500{% endif %}">
+            <span>{{ message }}</span>
+            <button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    <script>
+        setTimeout(() => {
+            const toasts = document.querySelectorAll('.toast-message');
+            toasts.forEach(t => {
+                t.style.opacity = '0';
+                t.style.transform = 'translateX(100%)';
+                setTimeout(() => t.remove(), 300);
+            });
+        }, 4000);
+    </script>
+    {% endif %}
+
+    <!-- Top Navigation for Cart -->
+    <nav class="bg-white border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <a href="{% url 'home' %}" class="flex items-center text-blue-600 font-bold text-xl">
+                    AR Dropify
+                </a>
+                <a href="{% url 'home' %}" class="text-gray-500 hover:text-gray-900 font-medium">
+                    &larr; Back to Shopping
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="min-h-screen pb-10">
+        {% block content %}{% endblock %}
+    </main>
+
+
+<!-- AJAX Add to Cart Script (JSON) -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const forms = document.querySelectorAll('form');
+    forms.forEach(form => {
+        if (form.action && form.action.includes('/cart/add/')) {
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(form);
+                const btn = form.querySelector('button[type="submit"]');
+                const origText = btn.innerHTML;
+                
+                // Show loading state
+                btn.innerHTML = '<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Adding...';
+                btn.disabled = true;
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        // Update cart badge
+                        const badges = document.querySelectorAll('.badge-animate');
+                        badges.forEach(badge => {
+                            badge.textContent = data.cart_count;
+                            badge.classList.add('scale-125');
+                            setTimeout(() => badge.classList.remove('scale-125'), 300);
+                        });
+                        
+                        // Show toast
+                        let currentContainer = document.querySelector('#toast-container');
+                        if (!currentContainer) {
+                            document.body.insertAdjacentHTML('beforeend', '<div id="toast-container" class="fixed top-5 right-5 z-[9999] flex flex-col gap-3 pointer-events-none"></div>');
+                            currentContainer = document.querySelector('#toast-container');
+                        }
+                        
+                        const toastHTML = `<div class="toast-message px-4 py-3 rounded-lg shadow-xl text-sm font-medium text-white pointer-events-auto flex items-center justify-between gap-3 transform transition-all duration-300 translate-x-0 bg-emerald-500">
+                            <span>${data.message}</span>
+                            <button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        </div>`;
+                        
+                        currentContainer.insertAdjacentHTML('beforeend', toastHTML);
+                        
+                        // Auto-dismiss
+                        const newToast = currentContainer.lastElementChild;
+                        setTimeout(() => {
+                            if (newToast) {
+                                newToast.style.opacity = '0';
+                                newToast.style.transform = 'translateX(100%)';
+                                setTimeout(() => newToast.remove(), 300);
+                            }
+                        }, 4000);
+                    } else {
+                        // Show error toast
+                        let currentContainer = document.querySelector('#toast-container');
+                        if (!currentContainer) {
+                            document.body.insertAdjacentHTML('beforeend', '<div id="toast-container" class="fixed top-5 right-5 z-[9999] flex flex-col gap-3 pointer-events-none"></div>');
+                            currentContainer = document.querySelector('#toast-container');
+                        }
+                        const toastHTML = `<div class="toast-message px-4 py-3 rounded-lg shadow-xl text-sm font-medium text-white pointer-events-auto flex items-center justify-between gap-3 transform transition-all duration-300 translate-x-0 bg-red-500">
+                            <span>${data.message}</span>
+                            <button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        </div>`;
+                        currentContainer.insertAdjacentHTML('beforeend', toastHTML);
+                        const newToast = currentContainer.lastElementChild;
+                        setTimeout(() => {
+                            if (newToast) {
+                                newToast.style.opacity = '0';
+                                newToast.style.transform = 'translateX(100%)';
+                                setTimeout(() => newToast.remove(), 300);
+                            }
+                        }, 4000);
+                    }
+                } catch (error) {
+                    console.error('Error adding to cart:', error);
+                } finally {
+                    btn.innerHTML = origText;
+                    btn.disabled = false;
+                }
+            });
+        }
+    });
+});
+</script>
+
+{% include 'components/quick_view_modal.html' %}
+<script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>
